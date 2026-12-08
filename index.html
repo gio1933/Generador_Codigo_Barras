@@ -2,26 +2,130 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Mi código Python</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador de Código de Barras EAN-13</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
-    pre { background: #1e1e1e; padding: 1rem; border-radius: 8px; overflow-x: auto; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 520px;
+      margin: 3rem auto;
+      padding: 1.5rem;
+      background: #121212;
+      color: #f4f4f5;
+    }
+    .card {
+      background: #1e1e24;
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 1px solid #2e2e38;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.7rem;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      border: 1px solid #3f3f4e;
+      background: #121212;
+      color: #fff;
+      margin-bottom: 1rem;
+    }
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2563eb;
+    }
+    .error {
+      color: #f87171;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+    }
+    .resultado {
+      margin-top: 1.5rem;
+      text-align: center;
+      background: #ffffff;
+      padding: 1rem;
+      border-radius: 8px;
+    }
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
   </style>
 </head>
 <body>
-  <h1>Generador de código de barras EAN-13</h1>
-  <pre><code>import barcode
-from barcode.writer import ImageWriter
-from IPython.display import Image, display
+  <div class="card">
+    <h1>Generador EAN-13</h1>
+    <form id="barcode-form">
+      <label for="codigo">Ingresa 12 dígitos (el 13.º se calcula solo):</label>
+      <input
+        id="codigo"
+        type="text"
+        inputmode="numeric"
+        maxlength="13"
+        value="123456789554"
+        required
+      />
+      <button type="submit">Generar código de barras</button>
+    </form>
 
-barcode_format = barcode.get_barcode_class('ean13')
-barcode_number = '123456789554'
+    <div id="mensaje-error" class="error"></div>
 
-barcode_image = barcode_format(barcode_number, writer=ImageWriter())
-barcode_filename = 'barcode_image'
-barcode_image.save(barcode_filename)
+    <div class="resultado">
+      <svg id="barcode"></svg>
+    </div>
+  </div>
 
-display(Image(filename=f'{barcode_filename}.png'))</code></pre>
+  <script>
+    const form = document.getElementById('barcode-form');
+    const input = document.getElementById('codigo');
+    const errorEl = document.getElementById('mensaje-error');
+
+    function generarCodigo(valor) {
+      errorEl.textContent = '';
+      const limpio = valor.replace(/\D/g, '');
+
+      // EAN-13 acepta 12 dígitos (calcula checksum) o 13 dígitos válidos
+      if (limpio.length !== 12 && limpio.length !== 13) {
+        errorEl.textContent = 'Ingresa 12 dígitos (recomendado) o 13 dígitos válidos para EAN-13.';
+        return;
+      }
+
+      try {
+        JsBarcode('#barcode', limpio, {
+          format: 'EAN13',
+          lineColor: '#000000',
+          width: 2,
+          height: 90,
+          displayValue: true
+        });
+      } catch (err) {
+        errorEl.textContent = 'El código de 13 dígitos no tiene un dígito verificador válido. Prueba con 12 dígitos.';
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      generarCodigo(input.value);
+    });
+
+    // Generar uno inicial al cargar la página
+    generarCodigo(input.value);
+  </script>
 </body>
 </html>
